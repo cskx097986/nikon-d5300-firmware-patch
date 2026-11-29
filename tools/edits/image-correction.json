@@ -1,0 +1,53 @@
+{
+ "status": "Earlier one-byte designs for turning off single RAW corrections. Not in d5300-patch, which bypasses the corrections with a stub behind a menu switch instead. Used by tools/ic_checks.py record and bypass, which show what each edit changes in the firmware's own records and registers. See docs/pipeline.md.",
+ "edits": [
+  {
+   "name": "filter",
+   "address": "0x91298444",
+   "block_offset": "0x1278444",
+   "stock": "bf040000",
+   "new": "b9040000",
+   "note": "record +0x81C (FilterNr) is filled from setting 0x4B9, which packet 04 sets to 2 at every start, instead of 0x4BF (0). One byte"
+  },
+  {
+   "name": "defects",
+   "address": "0x9129845c",
+   "block_offset": "0x127845c",
+   "stock": "bd040000",
+   "new": "bb040000",
+   "note": "record +0x824 (mapped-pixel correction on) is filled from setting 0x4BB (0) instead of 0x4BD (1). One byte"
+  },
+  {
+   "name": "curves-1",
+   "address": "0x901f16e0",
+   "block_offset": "0x1d16e0",
+   "stock": "40f60102",
+   "new": "4ff67772",
+   "note": "movw r2,#0x801 -> #0xff77: with curves-2, clears bits 3 and 7 of the front-end enable word (0x1E8F -> 0x1E07, the live-view value). Runs only if the pixel list is on"
+  },
+  {
+   "name": "curves-2",
+   "address": "0x901f16e6",
+   "block_offset": "0x1d16e6",
+   "stock": "1043",
+   "new": "1040",
+   "note": "orrs r0,r2 -> ands r0,r2"
+  },
+  {
+   "name": "floor",
+   "address": "0x901ef342",
+   "block_offset": "0x1cf342",
+   "stock": "0026",
+   "new": "0526",
+   "note": "movs r6,#0 -> #5: below ISO 6400 register 0xA0081CC4 takes Nikon's largest entry, -57, instead of -2 (units of 4). One byte. Live view uses the same code"
+  },
+  {
+   "name": "rawob",
+   "address": "0x91298474",
+   "block_offset": "0x1278474",
+   "stock": "b7040000",
+   "new": "be040000",
+   "note": "record +0x82C (RawOb) is filled from setting 0x4BE (1) instead of 0x4B7 (0). One byte. The burst counter reads 0x4B7 itself and would still count smaller frames"
+  }
+ ]
+}

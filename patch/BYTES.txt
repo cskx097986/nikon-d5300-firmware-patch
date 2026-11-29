@@ -1,0 +1,101 @@
+d5300-patch: every changed range of patch/d5300-patch.json, in address order
+base   D5300_0103.bin (stock C 1.03)   sha256 59c893dfb15e79a8fd10507ac2aa84ffde6c6f0fea51d6a12d12e588c3d7ecff
+result D5300_0103.bin (patched)      sha256 9c6840230bba97f44607d11ae2cc324d65778ba08084652d60c3724787e9233a
+All ranges are in block 1 (file start 0x100072). address = block offset + 0x90020000; file offset = block offset + 0x100072.
+The file is encrypted: the bytes stored at a file offset are the bytes below XORed with the key stream of that position.
+Block 0, the header and the file size are unchanged. Bytes that differ from stock: 359, plus the 2-byte block-1 CRC.
+group: M = compression menu, G = RAW+FINE guard, S = switch and RAW bypass, G+S = the call both use (docs/patch.md)
+
+#   address    block off file off  len  grp  differ purpose
+    stock: ...
+    new:   ...
+----------------------------------------------------------------------------------------------------------------------
+1   0x901dd7be 0x01bd7be 0x02bd830 4    S    4      switch: c1 rows On/Off (events 0xDA/0xDB) store setting 0x2A2 instead of 0x28C (mov.w r1,#0x28c -> movw r1,#0x2a2)
+    stock: 4ff42371
+    new:   40f2a221
+2   0x901ddfce 0x01bdfce 0x02be040 4    M    2      menu: event 0x112 (page 89 rows) stores setting 0xBE instead of 0x2A2
+    stock: 40f2a221
+    new:   40f2be01
+3   0x901f16d0 0x01d16d0 0x02d1742 4    S    4      switch: before the hand-over of the front-end registers, bl 0x9032a100 (stock bl 0x90030e9c)
+    stock: 3ff6e4fb
+    new:   38f116fd
+4   0x902087e4 0x01e87e4 0x02e8856 4    G+S  4      guard and switch: the call that ends the per-photo record goes to 0x9032a000 (stock bl 0x900e4ea6, an empty routine)
+    stock: dcf65ffb
+    new:   21f10cfc
+5   0x9032a000 0x030a000 0x040a072 38   G    38     guard: RAW+FINE, size L, 14-bit, not lossy -> RAW+NORMAL (record +0x3AC = 4); its final jump is the next entry
+    stock: 0000000000000000000000000000000000000000000000000000000000000000000000000000
+    new:   d4f8ac1303290ed1d4f8a81302290ad1d4f8d813012906d1d4f81818022902d00421c4f8ac13
+6   0x9032a026 0x030a026 0x040a098 4    S    3      switch: the guard's final jump, b.w 0x9032a070 (a build without the switch has baf53ebf, b.w 0x900e4ea6)
+    stock: 00000000
+    new:   00f023b8
+7   0x9032a040 0x030a040 0x040a0b2 44   G    38     guard: condition 0x61, true when 14-bit and not lossy (greys RAW+FINE)
+    stock: 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+    new:   38b500230093bd2104226b4604f7c2ff009cbe2104226b4604f7bcff009d0020012c02d1022d00d0012038bd
+8   0x9032a070 0x030a070 0x040a0e2 30   S    28     switch: guard continuation. If setting 0x2A2 (RAM 0x103BC400) == 1: record +0x81C = 2 (star eater only with long-exposure NR), +0x824 = 0 (mapped pixels and pixel list off); then b.w 0x900e4ea6
+    stock: 000000000000000000000000000000000000000000000000000000000000
+    new:   4cf20041c1f23b010968012905d10221c4f81c180021c4f82418baf50cbf
+9   0x9032a100 0x030a100 0x040a172 32   S    24     front-end stub, part 1 of 5 (zero padding in stock). Whole stub 0x9032a100-0x9032a193: if setting 0x2A2 == 1, 189C-18A8 = 0; six curves neutral; shift words 1BB0 = 0x0050, 1BDC/1C08/1C60/1C8C = 0x2050, 1C34 = 0x1840; 1C9C-1CA8 = 0x1000; 1CC4 = 0x1FC7; always ends in b.w 0x90030e9c
+    stock: 0000000000000000000000000000000000000000000000000000000000000000
+    new:   4cf20040c1f23b000068012801d006f5c5be70b541f60000caf20800002100f1
+10  0x9032a120 0x030a120 0x040a192 32   S    31     front-end stub, part 2 of 5 (zero padding in stock). Whole stub 0x9032a100-0x9032a193: if setting 0x2A2 == 1, 189C-18A8 = 0; six curves neutral; shift words 1BB0 = 0x0050, 1BDC/1C08/1C60/1C8C = 0x2050, 1C34 = 0x1840; 1C9C-1CA8 = 0x1000; 1CC4 = 0x1FC7; always ends in b.w 0x90030e9c
+    stock: 0000000000000000000000000000000000000000000000000000000000000000
+    new:   9c02116051609160d16000f562724ff480440623092542f8041b013dfbd1042b
+11  0x9032a140 0x030a140 0x040a1b2 32   S    32     front-end stub, part 3 of 5 (zero padding in stock). Whole stub 0x9032a100-0x9032a193: if setting 0x2A2 == 1, 189C-18A8 = 0; six curves neutral; shift words 1BB0 = 0x0050, 1BDC/1C08/1C60/1C8C = 0x2050, 1C34 = 0x1840; 1C9C-1CA8 = 0x1000; 1CC4 = 0x1FC7; always ends in b.w 0x90030e9c
+    stock: 0000000000000000000000000000000000000000000000000000000000000000
+    new:   18bf012b0cbf0d46254642f8085b013bf0d142f25001c0f8dc13c0f80814c0f8
+12  0x9032a160 0x030a160 0x040a1d2 32   S    31     front-end stub, part 4 of 5 (zero padding in stock). Whole stub 0x9032a100-0x9032a193: if setting 0x2A2 == 1, 189C-18A8 = 0; six curves neutral; shift words 1BB0 = 0x0050, 1BDC/1C08/1C60/1C8C = 0x2050, 1C34 = 0x1840; 1C9C-1CA8 = 0x1000; 1CC4 = 0x1FC7; always ends in b.w 0x90030e9c
+    stock: 0000000000000000000000000000000000000000000000000000000000000000
+    new:   6014c0f88c145025c0f8b05341f64005c0f8345400f592624ff48055d5601561
+13  0x9032a180 0x030a180 0x040a1f2 20   S    20     front-end stub, part 5 of 5 (zero padding in stock). Whole stub 0x9032a100-0x9032a193: if setting 0x2A2 == 1, 189C-18A8 = 0; six curves neutral; shift words 1BB0 = 0x0050, 1BDC/1C08/1C60/1C8C = 0x2050, 1C34 = 0x1840; 1C9C-1CA8 = 0x1000; 1CC4 = 0x1FC7; always ends in b.w 0x90030e9c
+    stock: 0000000000000000000000000000000000000000
+    new:   5561956141f6c775c0f8c454bde8704006f584be
+14  0x9061a4a1 0x05fa4a1 0x06fa513 27   S    26     switch: English string 0x1E3 'Shutter-release button AE-L' -> 'Bypass RAW corrections' (same 27 bytes)
+    stock: 2e1109000008022a0208060812050804160900000301041d342a55
+    new:   79190f12050504641d8099040d030202080d00808f030105040404
+15  0x9061ad49 0x05fad49 0x06fadbb 14   M    14     menu: English string 0x295 -> 'Uncompressed'
+    stock: 45090b160802040317040a121905
+    new:   80d1010d030b0f02080505080a04
+16  0x9061ad57 0x05fad57 0x06fadc9 15   M    14     menu: English string 0x296 -> 'Lossless'
+    stock: 817d081202050412010a040a121905
+    new:   550305050608050504040404040404
+17  0x9061ad66 0x05fad66 0x06fadd8 24   M    21     menu: English string 0x297 -> 'Lossy compressed'
+    stock: 817d081202052f040b03010011052f0412010a040a121905
+    new:   5503050519040d030b0f02080505080a0404040404040404
+18  0x908abe94 0x088be94 0x098bf06 4    S    1      switch: list 0x59 (c1 rows, values 1/0) bound to setting 0x2A2 instead of 0x28C
+    stock: 8c020000
+    new:   a2020000
+19  0x908abf20 0x088bf20 0x098bf92 4    M    2      menu: list 0x60 (page 89 rows) bound to setting 0xBE instead of 0x2A2
+    stock: a2020000
+    new:   be000000
+20  0x91174230 0x1154230 0x12542a2 2    M    2      menu: page 89 title -> string 0x149 NEF (RAW) recording
+    stock: ba03
+    new:   4901
+21  0x911df81d 0x11bf81d 0x12bf88f 1    G    1      guard: RAW+FINE row (element 0x145) carries condition 0x61, menus
+    stock: 00
+    new:   01
+22  0x9121cae0 0x11fcae0 0x12fcb52 4    M    1      menu: element 0x14F (12-bit row), RIGHT = open child (generic action 2)
+    stock: 3b000000
+    new:   02000000
+23  0x9121cbc0 0x11fcbc0 0x12fcc32 4    M    1      menu: element 0x150 (14-bit row), RIGHT = open child (generic action 2)
+    stock: 3c000000
+    new:   02000000
+24  0x91298438 0x1278438 0x13784aa 2    M    2      menu: capture copy record, source setting 0x4B9 -> 0xBE (record +0x818)
+    stock: b904
+    new:   be00
+25  0x9129ae14 0x127ae14 0x137ae86 8    M    5      menu: element 0x14F, forward screen 0xBF (page 89)
+    stock: ff000000ffffffff
+    new:   00000000bf000000
+26  0x9129ae2c 0x127ae2c 0x137ae9e 8    M    5      menu: element 0x150, forward screen 0xBF (page 89)
+    stock: ff000000ffffffff
+    new:   00000000bf000000
+27  0x91590c5b 0x1570c5b 0x1670ccd 1    G    1      guard: RAW+FINE row 14 carries condition 0x61, second availability table
+    stock: 00
+    new:   01
+28  0x91597e3b 0x1577e3b 0x1677ead 1    G    1      guard: RAW+FINE row 14 carries condition 0x61, information display table
+    stock: 00
+    new:   01
+29  0x915ba320 0x159a320 0x169a392 4    G    3      guard: condition 0x61 points to 0x9032a041 (stock 0x902314f3, unused)
+    stock: f3142390
+    new:   41a03290
+----------------------------------------------------------------------------------------------------------------------
+CRC: block 1 offset 0x15bf4a0, file offset 0x16bf512: af3b -> 3cb5 (recomputed by tools/nikon_pkg.py)

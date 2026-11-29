@@ -1,0 +1,49 @@
+{
+ "base": "Nikon D5300 firmware C 1.03",
+ "status": "Part of patch/d5300-patch.json, except the guard's final jump at 0x9032A026, which d5300-patch sends on to its switch for the RAW corrections. Checked by tools/emu_checks.py guard grey. See docs/patch.md.",
+ "purpose": "RAW+FINE cannot be recorded with 14-bit lossless or uncompressed: guard and greyed rows. Used together with the menu edits (menu.json).",
+ "edits": [
+  {
+   "address": "0x902087e4",
+   "stock": "dcf65ffb",
+   "new": "21f10cfc",
+   "purpose": "guard hook"
+  },
+  {
+   "address": "0x9032a000",
+   "stock": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "new": "d4f8ac1303290ed1d4f8a81302290ad1d4f8d813012906d1d4f81818022902d00421c4f8ac13baf53ebf",
+   "purpose": "guard"
+  },
+  {
+   "address": "0x9032a040",
+   "stock": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "new": "38b500230093bd2104226b4604f7c2ff009cbe2104226b4604f7bcff009d0020012c02d1022d00d0012038bd",
+   "purpose": "condition: 14-bit and not lossy"
+  },
+  {
+   "address": "0x915ba320",
+   "stock": "f3142390",
+   "new": "41a03290",
+   "purpose": "condition 0x61"
+  },
+  {
+   "address": "0x911df81d",
+   "stock": "00",
+   "new": "01",
+   "purpose": "RAW+FINE row, menus"
+  },
+  {
+   "address": "0x91590c5b",
+   "stock": "00",
+   "new": "01",
+   "purpose": "row 14, second table"
+  },
+  {
+   "address": "0x91597e3b",
+   "stock": "00",
+   "new": "01",
+   "purpose": "row 14, third table"
+  }
+ ]
+}

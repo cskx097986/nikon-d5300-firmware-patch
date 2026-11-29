@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D5300 d5300-patch patcher</title>
+<style>
+  :root { --bg: #f7f7f4; --card: #ffffff; --ink: #151513; --ink2: #55544f; --line: #d9d8d0; --accent: #1f5fb0; --ok: #14713a; --bad: #b3261e; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #131312; --card: #1d1d1b; --ink: #f0efec; --ink2: #b9b8b0; --line: #3a3a36; --accent: #7fb0ee; --ok: #5fcf8a; --bad: #ff8a80; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 26px; line-height: 1.25; margin: 0 0 8px; }
+  h2 { font-size: 18px; margin: 28px 0 8px; }
+  p, li { color: var(--ink2); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; margin: 16px 0; }
+  .warn { border-left: 5px solid var(--bad); }
+  label.check { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0; color: var(--ink); }
+  input[type=file] { width: 100%; padding: 14px; border: 1px dashed var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); font: inherit; }
+  button { font: inherit; font-weight: 600; padding: 11px 18px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; }
+  button.secondary { background: transparent; color: var(--accent); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  #status { margin-top: 14px; font-weight: 600; overflow-wrap: anywhere; }
+  #status.ok { color: var(--ok); } #status.bad { color: var(--bad); }
+  code { font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  td { border-top: 1px solid var(--line); padding: 6px 8px 6px 0; vertical-align: top; color: var(--ink2); }
+  td:first-child { color: var(--ink); white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Patch your Nikon D5300 firmware</h1>
+  <p>This page applies <strong>d5300-patch</strong> to your own copy of the D5300 firmware C&nbsp;1.03. It runs in your browser: the file never leaves your computer, and nothing is installed.</p>
+
+  <div class="card">
+    <h2 style="margin-top:0">What the patch adds</h2>
+    <table>
+      <tr><td>Compression menu</td><td>Shooting menu &gt; NEF (RAW) recording &gt; RIGHT: Lossy compressed, Lossless or Uncompressed.</td></tr>
+      <tr><td>RAW bypass switch</td><td>Custom Setting c1 "Bypass RAW corrections". Off is stock processing. On turns off the star eater, bad-pixel replacement, the black floor at 592, and the corrections that cause concentric rings.</td></tr>
+    </table>
+    <p style="margin-bottom:0">Both parts come together; this is the one combination that has been tested on a camera.</p>
+  </div>
+
+  <div class="card warn">
+    <h2 style="margin-top:0">Before you go on</h2>
+    <ul>
+      <li>This is unofficial and not supported by Nikon. Flashing modified firmware can permanently disable a camera, and <strong>no recovery method is known</strong> for a D5300 that does not start.</li>
+      <li>It was tested on one camera. Read <code>docs/patch.md</code> and <code>docs/risk.md</code> in the repository first.</li>
+      <li>Keep the original file: flashing it again returns the camera to stock.</li>
+    </ul>
+    <label class="check"><input type="checkbox" id="agree"> <span>I have read the documentation and accept the risk.</span></label>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">1. Choose your firmware file</h2>
+    <p>Download <code>D5300_0103.bin</code> (firmware C 1.03) from Nikon's support site and select it here. To go back to stock, select a patched file instead.</p>
+    <input type="file" id="file" accept=".bin">
+    <h2>2. Save the result</h2>
+    <div class="row">
+      <button id="patch" disabled>Patch and save</button>
+      <button id="revert" class="secondary" disabled>Revert a patched file to stock</button>
+    </div>
+    <div id="status" role="status" aria-live="polite">This page needs JavaScript. If this line does not change to "Ready", the page is being shown as a preview without scripts: open the file in a normal browser window.</div>
+    <p>The saved file is also named <code>D5300_0103.bin</code>. If your browser renames it (for example <code>D5300_0103 (1).bin</code>), rename it to exactly <code>D5300_0103.bin</code> on the card. Copy it to the top folder of a memory card formatted in the camera and use Setup menu &gt; Firmware version &gt; Update, with a fully charged battery.</p>
+  </div>
+
+  <div class="card warn">
+    <h2 style="margin-top:0">Before you go back to stock or send the camera for service</h2>
+    <p>Change these two settings on the camera first. Do the same before pixel mapping and before anyone uses service software on the camera.</p>
+    <ol>
+      <li>Custom Setting menu &gt; c &gt; c1 "Bypass RAW corrections": set it to <strong>Off</strong>.</li>
+      <li>Shooting menu &gt; NEF (RAW) recording &gt; RIGHT: set the compression to <strong>Lossy compressed</strong>.</li>
+      <li>To go back to stock, flash the original <code>D5300_0103.bin</code> the same way you flashed the patch. If you no longer have it, select your patched file above and use "Revert a patched file to stock".</li>
+    </ol>
+    <p style="margin-bottom:0">With the switch On, the camera skips the bad-pixel measurement and its write to the calibration, and never reports that it skipped them. The stock firmware ignores the saved compression when it takes a photo, but its burst and remaining-shots estimates and Image overlay still read it. <code>docs/patch.md</code>, section 3, has the full rules.</p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">How this works</h2>
+    <p>The firmware file is encrypted with a fixed XOR stream. A patch can therefore be stored as "these 361 bytes of the file change by this much" (359 bytes of the patch and a 2-byte checksum), with no key and no Nikon data. The page checks the SHA-256 of the file you select and of the result, and saves nothing unless both match.</p>
+    <table>
+      <tr><td>Stock C 1.03</td><td><code id="h0"></code></td></tr>
+      <tr><td>d5300-patch</td><td><code id="h1"></code></td></tr>
+    </table>
+    <p style="margin-bottom:0">The same can be done from a terminal with <code>python3 patcher/patch.py D5300_0103.bin</code>.</p>
+  </div>
+</main>
+<script>
+const DELTA = {"name":"d5300-patch","firmware":"Nikon D5300 firmware C 1.03 (D5300_0103.bin)","size":23852324,"base_sha256":"59c893dfb15e79a8fd10507ac2aa84ffde6c6f0fea51d6a12d12e588c3d7ecff","result_sha256":"9c6840230bba97f44607d11ae2cc324d65778ba08084652d60c3724787e9233a","runs":[[2873392,"0f068150"],[2875458,"1c20"],[2955074,"0707f206"],[3049558,"fd075307"],[4235378,"d4f8ac1303290ed1d4f8a81302290ad1d4f8d813012906d1d4f81818022902d00421c4f8ac1300f023b8"],[4235442,"38b500230093bd2104226b4604f7c2ff009cbe2104226b4604f7bcff009d0020012c02d1022d00d0012038bd"],[4235490,"4cf20041c1f23b010968012905d10221c4f81c180021c4f82418baf50cbf"],[4235634,"4cf20040c1f23b000068012801d006f5c5be70b541f60000caf20800002100f19c02116051609160d16000f562724ff480440623092542f8041b013dfbd1042b18bf012b0cbf0d46254642f8085b013bf0d142f25001c0f8dc13c0f80814c0f86014c0f88c145025c0f8b05341f64005c0f8345400f592624ff48055d56015615561956141f6c775c0f8c454bde8704006f584be"],[7316755,"57080612050d064e1f889f0c1f060a061e0400808c020518302e51"],[7318971,"c5d80a1b0b090b011f010f1a1301d47e0d17040d0117050e000e161d01d47e0d171b012207000c03081400270e16050e000e161d01"],[10010374,"2e"],[10010514,"1c02"],[19219106,"f302"],[19658895,"01"],[19909458,"39"],[19909682,"3e"],[20415658,"0704"],[20426374,"ff00000040ffffff"],[20426398,"ff00000040ffffff"],[23530701,"01"],[23559853,"01"],[23700370,"b2b411"],[23852306,"938e"]]};
+const $ = id => document.getElementById(id);
+$('h0').textContent = DELTA.base_sha256;
+$('h1').textContent = DELTA.result_sha256;
+let data = null, hash = null;
+const say = (text, cls) => { $('status').textContent = text; $('status').className = cls || ''; };
+const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+// SHA-256 in plain JavaScript, used where the browser offers no crypto.subtle (a page opened over plain http, some file:// cases)
+function sha256js(data) {
+  const K = new Uint32Array(64), H = new Uint32Array(8), isPrime = n => { for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; };
+  for (let n = 2, i = 0; i < 64; n++) if (isPrime(n)) {
+    if (i < 8) H[i] = (Math.sqrt(n) % 1) * 4294967296;
+    K[i++] = (Math.cbrt(n) % 1) * 4294967296;
+  }
+  const len = data.length, total = ((len + 9 + 63) >> 6) << 6, w = new Uint32Array(64);
+  const tail = new Uint8Array(total - (len & ~63));
+  tail.set(data.subarray(len & ~63));
+  tail[len & 63] = 0x80;
+  const bits = len * 8, tv = new DataView(tail.buffer);
+  tv.setUint32(tail.length - 8, Math.floor(bits / 4294967296));
+  tv.setUint32(tail.length - 4, bits >>> 0);
+  const block = (v, off) => {
+    for (let i = 0; i < 16; i++) w[i] = v.getUint32(off + 4 * i);
+    for (let i = 16; i < 64; i++) {
+      const a = w[i - 15], b = w[i - 2];
+      w[i] = (w[i - 16] + ((a >>> 7 | a << 25) ^ (a >>> 18 | a << 14) ^ (a >>> 3)) + w[i - 7] + ((b >>> 17 | b << 15) ^ (b >>> 19 | b << 13) ^ (b >>> 10))) >>> 0;
+    }
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) {
+      const t1 = (h + ((e >>> 6 | e << 26) ^ (e >>> 11 | e << 21) ^ (e >>> 25 | e << 7)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) >>> 0;
+      const t2 = (((a >>> 2 | a << 30) ^ (a >>> 13 | a << 19) ^ (a >>> 22 | a << 10)) + ((a & b) ^ (a & c) ^ (b & c))) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    H[0] += a; H[1] += b; H[2] += c; H[3] += d; H[4] += e; H[5] += f; H[6] += g; H[7] += h;
+  };
+  const dv = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  for (let off = 0; off + 64 <= len; off += 64) block(dv, off);
+  for (let off = 0; off < tail.length; off += 64) block(tv, off);
+  const out = new Uint8Array(32), ov = new DataView(out.buffer);
+  H.forEach((v, i) => ov.setUint32(4 * i, v));
+  return hex(out);
+}
+const sha256 = async bytes => {
+  try {
+    if (window.crypto && crypto.subtle) return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)));
+  } catch (e) { /* fall through to the plain implementation */ }
+  return sha256js(bytes);
+};
+const readFile = f => f.arrayBuffer ? f.arrayBuffer() : new Promise((ok, bad) => {
+  const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => bad(r.error); r.readAsArrayBuffer(f);
+});
+function refresh() {
+  const ok = $('agree').checked;
+  $('patch').disabled = !(ok && hash === DELTA.base_sha256);
+  $('revert').disabled = !(hash === DELTA.result_sha256);
+}
+$('agree').addEventListener('change', refresh);
+say('Ready: choose your firmware file.');
+$('file').addEventListener('change', async e => {
+  data = hash = null; refresh();
+  const f = e.target.files[0];
+  if (!f) return say('');
+  say('Checking the file…');
+  try {
+    data = new Uint8Array(await readFile(f));
+    hash = await sha256(data);
+  } catch (err) {
+    data = hash = null;
+    return say('The file could not be read: ' + err, 'bad');
+  }
+  if (hash === DELTA.base_sha256) say($('agree').checked ? 'This is the genuine D5300 firmware C 1.03. Ready to patch.'
+    : 'This is the genuine D5300 firmware C 1.03. Tick the box above to enable patching.', 'ok');
+  else if (hash === DELTA.result_sha256) say('This file is already patched with d5300-patch. You can revert it to stock.', 'ok');
+  else say(data.length === DELTA.size
+    ? 'This file has the right size but is not the stock C 1.03 firmware (or it is another patch). SHA-256: ' + hash
+    : 'This is not D5300_0103.bin for firmware C 1.03. SHA-256: ' + hash, 'bad');
+  refresh();
+});
+async function run(want, label) {
+  const out = data.slice();
+  for (const [start, hex] of DELTA.runs)
+    for (let i = 0; i < hex.length / 2; i++) out[start + i] ^= parseInt(hex.substr(2 * i, 2), 16);
+  const got = await sha256(out);
+  if (got !== want) return say('The result failed its check. Nothing was saved.', 'bad');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([out], { type: 'application/octet-stream' }));
+  a.download = 'D5300_0103.bin';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  say('Saved ' + label + '. SHA-256 ' + got + '. Keep it apart from your original file: both have the same name.', 'ok');
+}
+$('patch').addEventListener('click', () => run(DELTA.result_sha256, 'the patched firmware'));
+$('revert').addEventListener('click', () => run(DELTA.base_sha256, 'the stock firmware'));
+</script>
+</body>
+</html>

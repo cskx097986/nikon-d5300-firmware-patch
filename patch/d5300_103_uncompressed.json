@@ -1,0 +1,42 @@
+{
+  "name": "D5300 1.03 uncompressed NEF",
+  "description": "Every RAW photo is uncompressed, 12- and 14-bit. Works on one camera; dcraw and LibRaw 0.22.2 misread its 12-bit files. Not combinable with d5300-patch (both use 0x9032a000). 14-bit RAW+FINE size L is expected to stop recording. See docs/patch.md.",
+  "base": "Nikon D5300 firmware C 1.03 (D5300_0103.bin)",
+  "base_sha256": "59c893dfb15e79a8fd10507ac2aa84ffde6c6f0fea51d6a12d12e588c3d7ecff",
+  "result_sha256": "3db6a791bf94d5af5b5a68e0f9fe274adde6ae6e4b40a15538ec6dbab741cca8",
+  "edits": [
+    {
+      "block": 1,
+      "offset": "0x28291e",
+      "address": "0x902a291e",
+      "old": "d9f81808",
+      "new": "87f06ffb",
+      "note": "capture: 'ldr.w r0,[r9,#0x818]' becomes 'bl 0x9032a000'"
+    },
+    {
+      "block": 1,
+      "offset": "0x30a000",
+      "address": "0x9032a000",
+      "old": "0000000000000000",
+      "new": "0020c9f818087047",
+      "note": "new code in zero padding: movs r0,#0; str.w r0,[r9,#0x818]; bx lr"
+    },
+    {
+      "block": 1,
+      "offset": "0xbf6a0",
+      "address": "0x900df6a0",
+      "old": "20b1",
+      "new": "04e0",
+      "note": "burst estimate: always use row 1 (uncompressed)"
+    },
+    {
+      "block": 1,
+      "offset": "0x2fb17a",
+      "address": "0x9031b17a",
+      "old": "34d0",
+      "new": "34e0",
+      "note": "NEF made from an existing still (retouch path): always take the lossless branch; not needed for shooting"
+    }
+  ],
+  "note": "The block CRC is recomputed by nikon_pkg.py."
+}

@@ -1,0 +1,24 @@
+#!/bin/bash
+# Query a saved Ghidra project from the command line (read-only).
+#
+#   ghidra/gq d:902a287a              decompile the function containing an address
+#   ghidra/gq r:90289bbe              list references to an address
+#   ghidra/gq t:902aea4a              force Thumb disassembly there, then decompile (a: for ARM)
+#   GSCRIPT=Asm.java    ghidra/gq 0x902a2900 0x902a2960     listing with bytes
+#   GSCRIPT=Imm.java    ghidra/gq 0x818 0x3dc               functions using all these constants
+#   GSCRIPT=IdCall.java ghidra/gq 0x4b9                     where a constant is loaded just before a call
+#   PROG=RAMCODE ghidra/gq t:10084610 another project       OUT=file ghidra/gq ...   write to a file
+#
+# Needs GHIDRA_HOME and a project made by ghidra/import.sh (or ./setup.sh --ghidra); about 4 s a query.
+set -euo pipefail
+case "${1:-}" in ""|-h|--help) sed -n '2,12s/^# \{0,1\}//p' "$0"; exit 1 ;; esac
+. "$(dirname "$0")/env.sh"
+prog="${PROG:-D5300}"
+[ -e "$PROJECTS/$prog.gpr" ] || { echo "no Ghidra project $prog in $PROJECTS; make it with ghidra/import.sh $prog" >&2; exit 1; }
+out="$(mktemp)"; log="$(mktemp)"; links="$(mktemp -d)"
+trap 'rm -f "$out" "$log"; rm -f "$links"/*; rmdir "$links"' EXIT
+projects="$(dotfree "$PROJECTS" "$links" projects)"; scripts="$(dotfree "$REPO/ghidra/scripts" "$links" scripts)"
+"$HEADLESS" "$projects" "$prog" -process -noanalysis -readOnly -scriptPath "$scripts" \
+  -postScript "${GSCRIPT:-Dec.java}" "$out" "$@" > "$log" 2>&1 || { tail -5 "$log" >&2; exit 1; }
+if grep -qE "SCRIPT ERROR|Exception" "$log"; then grep -E -A3 "SCRIPT ERROR|Exception" "$log" | head -12 >&2; fi
+if [ -n "${OUT:-}" ]; then cp "$out" "$OUT"; else cat "$out"; fi

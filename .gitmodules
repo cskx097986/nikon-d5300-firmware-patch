@@ -1,0 +1,3 @@
+[submodule "third_party/expeed-firmware-tool"]
+	path = third_party/expeed-firmware-tool
+	url = https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool.git

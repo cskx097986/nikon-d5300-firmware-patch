@@ -1,0 +1,8 @@
+# Python packages for the tools. Decoding and patching the firmware (nikon_pkg.py) need none of them.
+# The versions are those the tools were run with (Python 3.12, x86-64 Linux).
+#   python3 -m venv work/venv && work/venv/bin/pip install -r requirements.txt
+numpy==2.5.5      # NEF checks, OpenVG in software, the emulators' helpers
+rawpy==0.28.0     # rawcheck.py, nefcorr.py, nefrings.py (LibRaw)
+unicorn==2.1.4    # emu.py, emu_checks.py, ic_checks.py, guiemu.py
+capstone==5.0.7   # emu.py --trace
+pyusb             # only ptpread.py and ramsession.py, to read your own camera over USB

@@ -1,0 +1,242 @@
+{
+  "name": "D5300 1.03 d5300-patch",
+  "description": "Compression menu and a switch for the in-camera RAW corrections. Flashed and tested on one camera on 2026-11-28: works. Shooting menu > NEF (RAW) recording > RIGHT chooses Lossy compressed, Lossless or Uncompressed (lossy until chosen; English labels only); 14-bit RAW+FINE size L with lossless or uncompressed is recorded as RAW+NORMAL. Custom Setting menu > c Timers/AE lock > c1 'Bypass RAW corrections' (setting 0x2A2): Off (default) = stock processing; On (value exactly 1) = star eater off (it still runs with long-exposure NR), mapped pixels and the front-end pixel list off, floor 592 -> 372, colour-shading curves, the 0x189C block and the aperture gains neutral. ISO gain and the camera's red and blue gains are unchanged: meant for ISO 2000 and below. With On, dark current stays in the file from 1/4 s, so darks must match the lights. c1's own function (shutter-release button AE-L) can no longer be changed. The switch is saved; 'Reset custom settings' turns it Off. Rules: long-exposure NR off for night-sky frames; set c1 Off and the compression to Lossy before any service, service software or return to stock. No recovery is known for a camera that does not start. See docs/patch.md.",
+  "base": "Nikon D5300 firmware C 1.03 (D5300_0103.bin)",
+  "base_sha256": "59c893dfb15e79a8fd10507ac2aa84ffde6c6f0fea51d6a12d12e588c3d7ecff",
+  "result_sha256": "9c6840230bba97f44607d11ae2cc324d65778ba08084652d60c3724787e9233a",
+  "edits": [
+    {
+      "block": 1,
+      "offset": "0x1bd7be",
+      "address": "0x901dd7be",
+      "old": "4ff42371",
+      "new": "40f2a221",
+      "note": "switch: c1 rows On/Off (events 0xDA/0xDB) store setting 0x2A2 instead of 0x28C (mov.w r1,#0x28c -> movw r1,#0x2a2)"
+    },
+    {
+      "block": 1,
+      "offset": "0x1bdfce",
+      "address": "0x901ddfce",
+      "old": "40f2a221",
+      "new": "40f2be01",
+      "note": "menu: event 0x112 (page 89 rows) stores setting 0xBE instead of 0x2A2"
+    },
+    {
+      "block": 1,
+      "offset": "0x1d16d0",
+      "address": "0x901f16d0",
+      "old": "3ff6e4fb",
+      "new": "38f116fd",
+      "note": "switch: before the hand-over of the front-end registers, bl 0x9032a100 (stock bl 0x90030e9c)"
+    },
+    {
+      "block": 1,
+      "offset": "0x1e87e4",
+      "address": "0x902087e4",
+      "old": "dcf65ffb",
+      "new": "21f10cfc",
+      "note": "guard and switch: the call that ends the per-photo record goes to 0x9032a000 (stock bl 0x900e4ea6, an empty routine)"
+    },
+    {
+      "block": 1,
+      "offset": "0x30a000",
+      "address": "0x9032a000",
+      "old": "0000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "new": "d4f8ac1303290ed1d4f8a81302290ad1d4f8d813012906d1d4f81818022902d00421c4f8ac13",
+      "note": "guard: RAW+FINE, size L, 14-bit, not lossy -> RAW+NORMAL (record +0x3AC = 4); its final jump is the next entry"
+    },
+    {
+      "block": 1,
+      "offset": "0x30a026",
+      "address": "0x9032a026",
+      "old": "00000000",
+      "new": "00f023b8",
+      "note": "switch: the guard's final jump, b.w 0x9032a070 (a build without the switch has baf53ebf, b.w 0x900e4ea6)"
+    },
+    {
+      "block": 1,
+      "offset": "0x30a040",
+      "address": "0x9032a040",
+      "old": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "new": "38b500230093bd2104226b4604f7c2ff009cbe2104226b4604f7bcff009d0020012c02d1022d00d0012038bd",
+      "note": "guard: condition 0x61, true when 14-bit and not lossy (greys RAW+FINE)"
+    },
+    {
+      "block": 1,
+      "offset": "0x30a070",
+      "address": "0x9032a070",
+      "old": "000000000000000000000000000000000000000000000000000000000000",
+      "new": "4cf20041c1f23b010968012905d10221c4f81c180021c4f82418baf50cbf",
+      "note": "switch: guard continuation. If setting 0x2A2 (RAM 0x103BC400) == 1: record +0x81C = 2 (star eater only with long-exposure NR), +0x824 = 0 (mapped pixels and pixel list off); then b.w 0x900e4ea6"
+    },
+    {
+      "block": 1,
+      "offset": "0x30a100",
+      "address": "0x9032a100",
+      "old": "0000000000000000000000000000000000000000000000000000000000000000",
+      "new": "4cf20040c1f23b000068012801d006f5c5be70b541f60000caf20800002100f1",
+      "note": "front-end stub, part 1 of 5 (zero padding in stock). Whole stub 0x9032a100-0x9032a193: if setting 0x2A2 == 1, 189C-18A8 = 0; six curves neutral; shift words 1BB0 = 0x0050, 1BDC/1C08/1C60/1C8C = 0x2050, 1C34 = 0x1840; 1C9C-1CA8 = 0x1000; 1CC4 = 0x1FC7; always ends in b.w 0x90030e9c"
+    },
+    {
+      "block": 1,
+      "offset": "0x30a120",
+      "address": "0x9032a120",
+      "old": "0000000000000000000000000000000000000000000000000000000000000000",
+      "new": "9c02116051609160d16000f562724ff480440623092542f8041b013dfbd1042b",
+      "note": "front-end stub, part 2 of 5 (zero padding in stock). Whole stub 0x9032a100-0x9032a193: if setting 0x2A2 == 1, 189C-18A8 = 0; six curves neutral; shift words 1BB0 = 0x0050, 1BDC/1C08/1C60/1C8C = 0x2050, 1C34 = 0x1840; 1C9C-1CA8 = 0x1000; 1CC4 = 0x1FC7; always ends in b.w 0x90030e9c"
+    },
+    {
+      "block": 1,
+      "offset": "0x30a140",
+      "address": "0x9032a140",
+      "old": "0000000000000000000000000000000000000000000000000000000000000000",
+      "new": "18bf012b0cbf0d46254642f8085b013bf0d142f25001c0f8dc13c0f80814c0f8",
+      "note": "front-end stub, part 3 of 5 (zero padding in stock). Whole stub 0x9032a100-0x9032a193: if setting 0x2A2 == 1, 189C-18A8 = 0; six curves neutral; shift words 1BB0 = 0x0050, 1BDC/1C08/1C60/1C8C = 0x2050, 1C34 = 0x1840; 1C9C-1CA8 = 0x1000; 1CC4 = 0x1FC7; always ends in b.w 0x90030e9c"
+    },
+    {
+      "block": 1,
+      "offset": "0x30a160",
+      "address": "0x9032a160",
+      "old": "0000000000000000000000000000000000000000000000000000000000000000",
+      "new": "6014c0f88c145025c0f8b05341f64005c0f8345400f592624ff48055d5601561",
+      "note": "front-end stub, part 4 of 5 (zero padding in stock). Whole stub 0x9032a100-0x9032a193: if setting 0x2A2 == 1, 189C-18A8 = 0; six curves neutral; shift words 1BB0 = 0x0050, 1BDC/1C08/1C60/1C8C = 0x2050, 1C34 = 0x1840; 1C9C-1CA8 = 0x1000; 1CC4 = 0x1FC7; always ends in b.w 0x90030e9c"
+    },
+    {
+      "block": 1,
+      "offset": "0x30a180",
+      "address": "0x9032a180",
+      "old": "0000000000000000000000000000000000000000",
+      "new": "5561956141f6c775c0f8c454bde8704006f584be",
+      "note": "front-end stub, part 5 of 5 (zero padding in stock). Whole stub 0x9032a100-0x9032a193: if setting 0x2A2 == 1, 189C-18A8 = 0; six curves neutral; shift words 1BB0 = 0x0050, 1BDC/1C08/1C60/1C8C = 0x2050, 1C34 = 0x1840; 1C9C-1CA8 = 0x1000; 1CC4 = 0x1FC7; always ends in b.w 0x90030e9c"
+    },
+    {
+      "block": 1,
+      "offset": "0x5fa4a1",
+      "address": "0x9061a4a1",
+      "old": "2e1109000008022a0208060812050804160900000301041d342a55",
+      "new": "79190f12050504641d8099040d030202080d00808f030105040404",
+      "note": "switch: English string 0x1E3 'Shutter-release button AE-L' -> 'Bypass RAW corrections' (same 27 bytes)"
+    },
+    {
+      "block": 1,
+      "offset": "0x5fad49",
+      "address": "0x9061ad49",
+      "old": "45090b160802040317040a121905",
+      "new": "80d1010d030b0f02080505080a04",
+      "note": "menu: English string 0x295 -> 'Uncompressed'"
+    },
+    {
+      "block": 1,
+      "offset": "0x5fad57",
+      "address": "0x9061ad57",
+      "old": "817d081202050412010a040a121905",
+      "new": "550305050608050504040404040404",
+      "note": "menu: English string 0x296 -> 'Lossless'"
+    },
+    {
+      "block": 1,
+      "offset": "0x5fad66",
+      "address": "0x9061ad66",
+      "old": "817d081202052f040b03010011052f0412010a040a121905",
+      "new": "5503050519040d030b0f02080505080a0404040404040404",
+      "note": "menu: English string 0x297 -> 'Lossy compressed'"
+    },
+    {
+      "block": 1,
+      "offset": "0x88be94",
+      "address": "0x908abe94",
+      "old": "8c020000",
+      "new": "a2020000",
+      "note": "switch: list 0x59 (c1 rows, values 1/0) bound to setting 0x2A2 instead of 0x28C"
+    },
+    {
+      "block": 1,
+      "offset": "0x88bf20",
+      "address": "0x908abf20",
+      "old": "a2020000",
+      "new": "be000000",
+      "note": "menu: list 0x60 (page 89 rows) bound to setting 0xBE instead of 0x2A2"
+    },
+    {
+      "block": 1,
+      "offset": "0x1154230",
+      "address": "0x91174230",
+      "old": "ba03",
+      "new": "4901",
+      "note": "menu: page 89 title -> string 0x149 NEF (RAW) recording"
+    },
+    {
+      "block": 1,
+      "offset": "0x11bf81d",
+      "address": "0x911df81d",
+      "old": "00",
+      "new": "01",
+      "note": "guard: RAW+FINE row (element 0x145) carries condition 0x61, menus"
+    },
+    {
+      "block": 1,
+      "offset": "0x11fcae0",
+      "address": "0x9121cae0",
+      "old": "3b000000",
+      "new": "02000000",
+      "note": "menu: element 0x14F (12-bit row), RIGHT = open child (generic action 2)"
+    },
+    {
+      "block": 1,
+      "offset": "0x11fcbc0",
+      "address": "0x9121cbc0",
+      "old": "3c000000",
+      "new": "02000000",
+      "note": "menu: element 0x150 (14-bit row), RIGHT = open child (generic action 2)"
+    },
+    {
+      "block": 1,
+      "offset": "0x1278438",
+      "address": "0x91298438",
+      "old": "b904",
+      "new": "be00",
+      "note": "menu: capture copy record, source setting 0x4B9 -> 0xBE (record +0x818)"
+    },
+    {
+      "block": 1,
+      "offset": "0x127ae14",
+      "address": "0x9129ae14",
+      "old": "ff000000ffffffff",
+      "new": "00000000bf000000",
+      "note": "menu: element 0x14F, forward screen 0xBF (page 89)"
+    },
+    {
+      "block": 1,
+      "offset": "0x127ae2c",
+      "address": "0x9129ae2c",
+      "old": "ff000000ffffffff",
+      "new": "00000000bf000000",
+      "note": "menu: element 0x150, forward screen 0xBF (page 89)"
+    },
+    {
+      "block": 1,
+      "offset": "0x1570c5b",
+      "address": "0x91590c5b",
+      "old": "00",
+      "new": "01",
+      "note": "guard: RAW+FINE row 14 carries condition 0x61, second availability table"
+    },
+    {
+      "block": 1,
+      "offset": "0x1577e3b",
+      "address": "0x91597e3b",
+      "old": "00",
+      "new": "01",
+      "note": "guard: RAW+FINE row 14 carries condition 0x61, information display table"
+    },
+    {
+      "block": 1,
+      "offset": "0x159a320",
+      "address": "0x915ba320",
+      "old": "f3142390",
+      "new": "41a03290",
+      "note": "guard: condition 0x61 points to 0x9032a041 (stock 0x902314f3, unused)"
+    }
+  ],
+  "note": "Block 1 only. The block CRC is recomputed by nikon_pkg.py (af3b -> 3cb5)."
+}

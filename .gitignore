@@ -1,0 +1,44 @@
+# Nikon's firmware, anything decoded or decompiled from it, camera dumps and photos must never be committed:
+# they are Nikon's copyrighted material or hold your camera's serial number.
+/work/
+/firmware/
+/out/
+/patched/
+/stock/
+*.bin
+*.BIN
+*.dec
+*.exe
+*.dmg
+*.gpr
+*.rep/
+*.lock
+*.lock~
+*.NEF
+*.nef
+*.NRW
+*.NDF
+*.JPG
+*.jpg
+*.JPEG
+*.jpeg
+*.tif
+*.tiff
+*.pgm
+*.ppm
+*.png
+# figures made for the documents (no photos, no screens of the camera)
+!/docs/img/*.png
+*.npy
+*.img
+*.ram
+*.raw
+*.RAW
+/.scratch/
+__pycache__/
+*.pyc
+# local files of AI coding tools
+.claude/settings.local.json
+.claude/worktrees/
+/.review/
+/D5300/

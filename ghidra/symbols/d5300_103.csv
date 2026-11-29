@@ -1,0 +1,130 @@
+# Nikon D5300 firmware C 1.03, main block loaded at 0x90020000. Apply with ghidra/scripts/ApplySymbols.java.
+# Names containing a C++ class (CXxx_) use the class name found through RTTI; the part after it is ours.
+# All names describe what we think the code does. Comments say where the evidence is thin.
+kind,address,name,comment
+# --- still capture and NEF compression
+func,0x902a287a,CCIPPProcStillRAW_setup,Capture setup. Reads shot-info +0x818 at 0x902A291E (the patched instruction)
+func,0x902a2808,raw_frame_buffer_size,Per-mode buffer size table: 0 uncompressed, 1 lossless, 2 lossy
+func,0x9028a43a,nef96_template_lossless,Returns the 46-byte makernote 0x96 template (46 30)
+func,0x9028a430,nef96_template_lossy,Returns the 624-byte makernote 0x96 template (44 20)
+func,0x90289bbe,RawDriver_configure,RawDriver.cpp. params[0]: 0 = lossless tables and no curve, 1 = lossy tables + 257-entry curve; byte 4 = bit depth
+func,0x9028a566,RawDriver_copy_curve,Plain copy loop for the lossy curve
+func,0x9025bc3c,RawDriver_call_inner,Calls RawDriver_configure
+func,0x9025bc6e,RawDriver_call_outer,Calls RawDriver_call_inner
+func,0x90220aae,nef_tiff_compression,34713 for kinds 1 and 2, 1 for kind 0 (12-bit kind 0 is changed to 34713 at 0x902AFFE8)
+func,0x902acc62,mn93_prepare,Makernote 0x93 from shot-info +0x818: 2 -> 4, 1 -> 3
+func,0x902accde,mn96_prepare,Makernote 0x96: 46 bytes if kind 2, else 624; absent for kind 0
+func,0x902a8dce,mn96_write_a,Serialises makernote 0x96
+thumb,0x902aa714,mn96_write_b,Serialises makernote 0x96. Missed by auto-analysis
+thumb,0x902aea4a,mn93_import,Makernote 0x93 import: record value 3 -> +0x818 = 1, 4 -> 2, else 0. Missed by auto-analysis
+func,0x90220898,IFDOperator_import_all_tags,Virtual: imports every tag (slot 5 of the CSITIIFD classes)
+func,0x90266b4c,CCIPPProcStillPixelDefects_queue,Lossy-only branch (+0x818 == 2 and +0x82C != 1) queues DSP job 4 (CIENUDspParameterFpc); runs before the patch hook (live)
+thumb,0x9012d508,unrolled_table_copy_8_to_12,One step of an unrolled copy of 166 rows (8 to 12 bytes). Not a reader of the compression mode. Missed by auto-analysis
+func,0x9031afe2,CPEIPProcRecStillImageFromStill_setup,New still from an existing still (Retouch), not capture
+func,0x900df516,CICBMBufferCounter_estimate,Burst frame-count estimate
+func,0x90321012,CPEIPProcEncodeJpegBase_raw_descriptor,Fills a one-sample RAW image descriptor; kind 2 if setting 0xBE is 1; else 1
+# --- where the compression value comes from
+func,0x9018aa6c,CSTGCStillImageSequencer_new_shot,Creates the shot-info record for a photo
+func,0x9018a9c4,shot_info_alloc,Allocates the shot-info block (0x5E40 bytes)
+func,0x90208a50,CSTGCInformationManagerImpl_fill_groups,Virtual slot 9: fills shot-info group by group
+func,0x902084dc,CSTGCInformationManagerImpl_group7,memcpy of setting 0x4B9 to shot-info +0x818 and 0xBD.. to +0x3A8
+func,0x9011fe18,CPTPCRawCompType_set,PTP 0xFC46 (service mode): sets setting 0x4B9. Never sent to a camera in this project
+func,0x9011ff04,ptp_set_setting_4b7,Sibling of CPTPCRawCompType_set; sets 0x4B7
+# --- settings
+func,0x901448e0,get_CINFOManager,Returns the settings manager
+func,0x90144a78,CINFOManager_get,vtable slot 0: (mgr, id, size, &out)
+func,0x90144ab6,CINFOManager_set,vtable slot 1
+func,0x90145402,CINFOManager_ctor,
+func,0x9025d042,settings_store_get,
+func,0x90147efc,settings_mark_changed,Sets the changed flag only for area 0
+func,0x90237806,setting_set_and_notify,(mgr, id, &value, notify)
+func,0x9010eefc,setting_notify_queue,Change notification queue (not an NVRAM save)
+func,0x900dfcde,settings_reset_defaults,Covers 0xBD and 0xBE, not 0x4B9
+func,0x90278dc0,setting_read_helper,Used by the Retouch code to read 0xBE
+# --- USB (PTP)
+func,0x9024e042,ptp_validate_3_params,Validator for service-mode operations
+func,0x9011c198,CPTPCSystemRegulationIn_execute,PTP 0xFC01
+func,0x9011d51c,CPTPCSystemRegulationOut_execute,PTP 0xFC02
+func,0x9011f024,CPTPCGetRamRead_execute,PTP 0xFE34: reads memory
+# --- menus and text
+func,0x90144374,CGUICText_get,(ctx, string id, lang ...)
+func,0x90144190,CGUICText_decode,Decodes a character-index string
+func,0x900e516a,menu_key_dispatch,(view, key): action table 0x9120A5C0
+func,0x901dc2fc,CMENUSharedView_event,vtable +0xF8: commits menu choices; 0x3B/0x3C set bit depth
+func,0x903ce994,shooting_menu_row_title,ARM code
+# --- data
+data,0x902a291e,PATCH_capture_mode_read,ldr.w r0,[r9,#0x818]: the instruction both patches replace
+data,0x9032a000,PATCH_stub_space,Zero padding 0x90329578-0x9032BFFF; holds the patch stub
+data,0x911a2460,huff_len_12bit_lossless,u16 code lengths
+data,0x911a247e,huff_len_14bit_lossless,u16 code lengths
+data,0x911a24ba,huff_len_14bit_lossy,u16 code lengths
+data,0x911a1eac,nef96_lossless_12bit,46 bytes
+data,0x911a1eda,nef96_lossless_14bit,46 bytes
+data,0x911a1f08,nef96_lossy_12bit,624 bytes, 257-point curve
+data,0x911a2178,nef96_lossy_14bit,624 bytes, 257-point curve
+data,0x915c9708,makernote_handlers,{check, tag, parse, write, prepare}
+data,0x912b7ef8,settings_descriptors,0x14 bytes per ID: live ptr, area, type, count, min, max, default ptr
+data,0x91298438,setting_4b9_record,{id, size, RAM address}
+data,0x9142da74,vtable_CINFOManager,
+data,0x91456d74,vtable_CSTGCInformationManagerImpl,
+data,0x9143243c,vtable_CMENUSharedView,
+data,0x9143528c,vtable_CPTPCRawCompType,PTP 0xFC46 command class
+data,0x914540ac,vtable_CPTPCRawCompressionBitMode,PTP 0xD149: 12/14-bit
+data,0x914332d0,vtable_CPTPCGetRamRead,
+data,0x908ab79c,gui_list_registry,20-byte entries: {0x10000, setting, -1, parent*, object*}
+data,0x90894390,gui_action_lists,2892 pointers to (op, arg) lists ending at op 1
+data,0x91156edc,gui_page_children,{ptr, count} per page
+data,0x9119e590,gui_page_text,pointer per page to 12-byte text records
+data,0x9120a5c0,gui_key_table,0x563 rows of 56 u32
+# --- the compression menu and the RAW corrections (docs/patch.md, docs/pipeline.md)
+func,0x90144b86,CINFOManager_get_group,vtable slot 4: fills a settings group from {id; size; RAM address} records
+func,0x900e4e90,shot_settings_group_ctor,Clears the working copy at 0x103C2274 (0x3C8 bytes)
+func,0x90179f0a,CKRRCMakerOptionInfo_unpack,Sets 0x4B9 from packet word +0x14: bit 0x10 -> 0; bit 0x08 -> 1; else 2
+func,0x90320e50,CPEIPProcEncodeJpegBase_thumbnail,Fills a 160x120 RGB image descriptor
+func,0x90236dcc,menu_element_enabled,Availability table 0x911D60A9
+func,0x9022e8c2,menu_condition,Runs one availability condition from the table at RAM 0x101215D8 (flash 0x915BA018)
+func,0x90236e14,CMENUModelFacade_condition_by_number,Asks for one availability condition by its number
+func,0x90233d20,CSTBLModelFacade_row_enabled,Availability table 0x91590578 (RAM 0x100F7758); rows from 0x20000000
+func,0x900d2050,CINFSModelFacade_row_enabled,Availability table 0x91597758 (RAM 0x100FE938); the information display's choosers
+func,0x902314f2,menu_condition_0x61,True while setting 0x464 is 0; set in no row of the three tables
+func,0x90236396,menu_go_back,Posts (0; levels) to the menu controller
+func,0x900e546a,menu_open_child,Posts (3; screen) from the navigation table
+func,0x901d8b8c,CMENUSharedView_open,Looks up the window for a screen in 0x91298BEE
+func,0x90033212,CMENUViewCreator_create,Chooses the view class from the screen number
+data,0x91297d9c,shot_settings_records,157 records copied for every photo; 0x91298438 is the compression mode
+data,0x91298ea4,gui_navigation,0x18 bytes per element; forward type and target at +8 and +0xC
+data,0x91298bee,gui_screen_window,u16 window per screen
+data,0x911d60a9,gui_availability,0x77 condition flags per element
+func,0x900dfaa6,settings_area_ff_init,Copies defaults; reads the loader version from 0x90000020 into setting 0x3A4
+func,0x9020b3e8,CSTGCInformationManagerImpl_fill_one,Second caller of group 7 (code 7)
+data,0x9032c000,page_table_ttbr1,1 MB sections; 0x90000000-0x91FFFFFF read-only
+func,0x90267eae,StillPre_filter_gate,Sets item +0xD6 from record +0x81C (setting 0x4BF FilterNr) and shutter code 12 (1/4 s) and ISO
+func,0x90166cf4,FtfoReduction_process,Runs the filter pass if item +0xD6 is 1
+func,0x901666ac,Ftfo_filter_pass,Ftfo job 9: one frame into an extra buffer
+func,0x9021ad9a,Ftfo_job9_driver,Slices with 4 pixels overlap
+func,0x9011fae4,CPTPCFilterNr_set,Service command 0xFC4F: sets 0x4BF to 0 1 or 2
+func,0x902670c0,PixelDefects_enabled,Record +0x824 (setting 0x4BD) is 1 and +0x82C is not 1
+func,0x9026752e,FrontEnd_defect_list,Chooses the mapped-pixel list for the sensor front end
+func,0x901ef67c,FrontEnd_gain_by_aperture,17 rows of 4 words from store 1 +0x6000 to 0xA0081C9C
+func,0x901f0a8e,FrontEnd_curves_by_lens,Six curves of 10 words to 0xA0081B88
+func,0x901f09a6,FrontEnd_curve_words,One word per curve
+func,0x90268642,StillPre_process,Frame buffer to the front end; statistics; sets item +0xD5 and +0xD6. Changes no pixel
+func,0x901f1e6a,Still_capture_task,Prepare 0x901F0EF6 then expose and read 0x901F1752 (again with mode 1 for the NR dark frame)
+func,0x901f1752,Still_expose_and_read,Loads the front end a last time (0x901F16AA) then waits for the shutter and calls 0x901F12EA
+func,0x901f12ea,Still_readout,Writes DMA and timing registers only
+func,0x901f16aa,FrontEnd_load_before_exposure,Last programming of 0xA0081800-CFF before readout (emulated)
+func,0x901f0ef6,Still_prepare,Earlier pass over the same loaders
+func,0x901ef2dc,FrontEnd_block_1810,26 words: steps at 1/4 s and 1 s and with ISO and temperature. Not a star eater (photo)
+func,0x901f0c6a,FrontEnd_block_189C,4 words: steps at 1/4 s and 8 s and with ISO. Not a star eater (photo)
+func,0x901ef4d4,FrontEnd_gain_by_ISO,4 words to 0xA0081CAC; a row per 1/12 stop from ISO 800
+func,0x901efcd2,FrontEnd_black_level,600 from store 1 +0x15; 0 if record +0x844 (setting 0x4D3) is set
+func,0x90166a6e,Ftfo_long_exposure_NR,Ftfo job 14: frame minus dark frame with the filter settings of job 9
+func,0x900fef1e,DSP_task_run,Loads the Xtensa DSP program (0x9127C200 for unit 0) and sends a command
+func,0x90259178,DSP0_command_for_job,Jobs 0-4 become commands 1 2 3 4 9
+func,0x902653ea,PixelDefects_job2,Optical-black sums to DSP job 2; two numbers for the record; no pixels
+func,0x901f2aba,FrontEnd_RAW_develop,In-camera NEF processing: memory through the front end with neutral settings (enable 0x1205 and unity gains)
+func,0x901f2fba,FrontEnd_load_SIG_file,Factory replay: loads A:SIG_nnnn.RAW if a calibration byte is set
+func,0x901f2f44,FrontEnd_feed_memory,Factory replay: feeds the loaded frame instead of the sensor
+func,0x901ef822,FrontEnd_config,Enable word 0xA0081800 and windows from table +0x4540 (0x1E8F by default)
+data,0x9138d0dc,Store1_default_table,Default calibration table; 0x1F8AC bytes; RAM copy 0x2DAB9F10
+data,0x912bf920,Store1_descriptor,Flash area 4 offset 0x750 id 1 RAM size default

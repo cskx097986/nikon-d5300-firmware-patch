@@ -1,0 +1,101 @@
+{
+ "name": "D5300 1.03 compression menu: the edits that tools/emu_checks.py checks",
+ "status": "Part of patch/d5300-patch.json, which works on a camera. Stage 1: the capture reads setting 0xBE, which the menu stores and the camera saves; stage 2: RIGHT on the bit-depth rows opens a compression page; stage 3: its English labels and title. Checked by tools/emu_checks.py (stock, fill, group7, event, keys, labels, dispatch, recipes). See docs/patch.md.",
+ "block": 1,
+ "edits": [
+  {
+   "stage": 1,
+   "address": "0x91298438",
+   "stock": "b904",
+   "new": "be00",
+   "purpose": "capture copy: source 0x4B9 -> 0xBE"
+  },
+  {
+   "stage": 1,
+   "address": "0x901ddfce",
+   "stock": "40f2a221",
+   "new": "40f2be01",
+   "purpose": "event 0x112 stores 0xBE instead of 0x2A2"
+  },
+  {
+   "stage": 1,
+   "address": "0x908abf20",
+   "stock": "a2020000",
+   "new": "be000000",
+   "purpose": "list 0x60 cursor follows 0xBE"
+  },
+  {
+   "stage": 2,
+   "address": "0x9121cae0",
+   "stock": "3b000000",
+   "new": "02000000",
+   "purpose": "element 0x14f: RIGHT opens child"
+  },
+  {
+   "stage": 2,
+   "address": "0x9129ae14",
+   "stock": "ff000000ffffffff",
+   "new": "00000000bf000000",
+   "purpose": "element 0x14f: child screen 0xBF"
+  },
+  {
+   "stage": 2,
+   "address": "0x9121cbc0",
+   "stock": "3c000000",
+   "new": "02000000",
+   "purpose": "element 0x150: RIGHT opens child"
+  },
+  {
+   "stage": 2,
+   "address": "0x9129ae2c",
+   "stock": "ff000000ffffffff",
+   "new": "00000000bf000000",
+   "purpose": "element 0x150: child screen 0xBF"
+  },
+  {
+   "stage": 3,
+   "address": "0x91174230",
+   "stock": "ba03",
+   "new": "4901",
+   "purpose": "page 89 title -> NEF (RAW) recording"
+  },
+  {
+   "stage": 3,
+   "address": "0x9061ad49",
+   "stock": "45090b160802040317040a121905",
+   "new": "80d1010d030b0f02080505080a04",
+   "purpose": "English string 0x295 -> 'Uncompressed'"
+  },
+  {
+   "stage": 3,
+   "address": "0x9061ad57",
+   "stock": "817d081202050412010a040a121905",
+   "new": "550305050608050504040404040404",
+   "purpose": "English string 0x296 -> 'Lossless'"
+  },
+  {
+   "stage": 3,
+   "address": "0x9061ad66",
+   "stock": "817d081202052f040b03010011052f0412010a040a121905",
+   "new": "5503050519040d030b0f02080505080a0404040404040404",
+   "purpose": "English string 0x297 -> 'Lossy compressed'"
+  }
+ ],
+ "volatile_variant": {
+  "purpose": "An earlier variant, not in d5300-patch: the page sets 0x4B9, which is not saved. Checked by tools/emu_checks.py volatile.",
+  "edits": [
+   {
+    "address": "0x901ddfce",
+    "stock": "40f2a221",
+    "new": "40f2b941",
+    "purpose": "event 0x112 stores 0x4B9 instead of 0x2A2"
+   },
+   {
+    "address": "0x908abf20",
+    "stock": "a2020000",
+    "new": "b9040000",
+    "purpose": "list 0x60 cursor follows 0x4B9"
+   }
+  ]
+ }
+}

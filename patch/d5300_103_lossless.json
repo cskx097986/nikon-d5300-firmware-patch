@@ -1,0 +1,42 @@
+{
+  "name": "D5300 1.03 lossless NEF",
+  "description": "Every RAW photo is lossless compressed, 12- and 14-bit. Works on one camera. Not combinable with d5300-patch (both use 0x9032a000). 14-bit RAW+FINE size L is expected to stop recording. See docs/patch.md.",
+  "base": "Nikon D5300 firmware C 1.03 (D5300_0103.bin)",
+  "base_sha256": "59c893dfb15e79a8fd10507ac2aa84ffde6c6f0fea51d6a12d12e588c3d7ecff",
+  "result_sha256": "ae44369e1ca92063abc56125c498ca9ad26cbfcadb07c293ce5cdb69c622e170",
+  "edits": [
+    {
+      "block": 1,
+      "offset": "0x28291e",
+      "address": "0x902a291e",
+      "old": "d9f81808",
+      "new": "87f06ffb",
+      "note": "capture: 'ldr.w r0,[r9,#0x818]' becomes 'bl 0x9032a000'"
+    },
+    {
+      "block": 1,
+      "offset": "0x30a000",
+      "address": "0x9032a000",
+      "old": "0000000000000000",
+      "new": "0120c9f818087047",
+      "note": "new code in zero padding: movs r0,#1; str.w r0,[r9,#0x818]; bx lr"
+    },
+    {
+      "block": 1,
+      "offset": "0xbf6a0",
+      "address": "0x900df6a0",
+      "old": "20b1",
+      "new": "06e0",
+      "note": "burst estimate: always use row 3 (lossless)"
+    },
+    {
+      "block": 1,
+      "offset": "0x2fb17a",
+      "address": "0x9031b17a",
+      "old": "34d0",
+      "new": "34e0",
+      "note": "NEF made from an existing still (retouch path): always take the lossless branch; not needed for shooting"
+    }
+  ],
+  "note": "The block CRC is recomputed by nikon_pkg.py."
+}
